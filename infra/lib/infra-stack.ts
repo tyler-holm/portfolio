@@ -40,6 +40,11 @@ export class InfraStack extends cdk.Stack {
         defaultRootObject: "index.html",
         errorResponses: [
           {
+            httpStatus: 403,
+            responseHttpStatus: 404,
+            responsePagePath: "/404.html",
+          },
+          {
             httpStatus: 404,
             responseHttpStatus: 404,
             responsePagePath: "/404.html",
