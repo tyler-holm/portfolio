@@ -1,0 +1,66 @@
+import * as cdk from "aws-cdk-lib";
+import { Construct } from "constructs";
+import * as s3 from "aws-cdk-lib/aws-s3";
+import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
+import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
+import * as s3deploy from "aws-cdk-lib/aws-s3-deployment";
+import * as acm from "aws-cdk-lib/aws-certificatemanager";
+import * as path from "path";
+
+export class InfraStack extends cdk.Stack {
+  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+    super(scope, id, props);
+
+    // Private S3 bucket for Astro static assets
+    const siteBucket = new s3.Bucket(this, "PortfolioSiteBucket", {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      removalPolicy: cdk.RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    // ACM certificate for the custom domain
+    const certificate = acm.Certificate.fromCertificateArn(
+      this,
+      "SiteCertificate",
+      "arn:aws:acm:us-east-1:524747874915:certificate/7786822a-64db-4939-a9f8-949dc09f9d20",
+    );
+
+    // CloudFront CDN serving the S3 bucket via Origin Access Control (OAC)
+    const distribution = new cloudfront.Distribution(
+      this,
+      "PortfolioDistribution",
+      {
+        domainNames: ["tylerholm.dev", "www.tylerholm.dev"],
+        certificate,
+        defaultBehavior: {
+          origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket),
+          viewerProtocolPolicy:
+            cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        },
+        defaultRootObject: "index.html",
+        errorResponses: [
+          {
+            httpStatus: 404,
+            responseHttpStatus: 404,
+            responsePagePath: "/404.html",
+          },
+        ],
+      },
+    );
+
+    // Upload ../../frontend/dist to S3 and invalidate CloudFront cache
+    new s3deploy.BucketDeployment(this, "DeployPortfolioSite", {
+      sources: [
+        s3deploy.Source.asset(path.join(__dirname, "../../frontend/dist")),
+      ],
+      destinationBucket: siteBucket,
+      distribution,
+      distributionPaths: ["/*"],
+    });
+
+    // Output the live CloudFront URL
+    new cdk.CfnOutput(this, "SiteUrl", {
+      value: `https://${distribution.distributionDomainName}`,
+    });
+  }
+}
