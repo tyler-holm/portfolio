@@ -25,6 +25,26 @@ export class InfraStack extends cdk.Stack {
       "arn:aws:acm:us-east-1:524747874915:certificate/7786822a-64db-4939-a9f8-949dc09f9d20",
     );
 
+    // Rewrites /about -> /about/index.html so Astro subpages work cleanly
+    const urlRewriteFunction = new cloudfront.Function(
+      this,
+      "AstroUrlRewrite",
+      {
+        code: cloudfront.FunctionCode.fromInline(`
+          function handler(event) {
+            var request = event.request;
+            var uri = request.uri;
+            if (uri.endsWith('/')) {
+              request.uri += 'index.html';
+            } else if (!uri.includes('.')) {
+              request.uri += '/index.html';
+            }
+            return request;
+          }
+        `),
+      },
+    );
+
     // CloudFront CDN serving the S3 bucket via Origin Access Control (OAC)
     const distribution = new cloudfront.Distribution(
       this,
@@ -36,6 +56,12 @@ export class InfraStack extends cdk.Stack {
           origin: origins.S3BucketOrigin.withOriginAccessControl(siteBucket),
           viewerProtocolPolicy:
             cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+          functionAssociations: [
+            {
+              function: urlRewriteFunction,
+              eventType: cloudfront.FunctionEventType.VIEWER_REQUEST,
+            },
+          ],
         },
         defaultRootObject: "index.html",
         errorResponses: [
