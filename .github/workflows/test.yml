@@ -1,0 +1,28 @@
+name: PR Checks
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check and Build Frontend
+        working-directory: ./frontend
+        run: |
+          npm ci
+          npm run format:check
+          npm run check
+          npm run build
+
+      - name: Synthesize Infrastructure
+        working-directory: ./infra
+        run: |
+          npm ci
+          npx cdk synth
