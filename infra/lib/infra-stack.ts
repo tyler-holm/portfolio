@@ -28,7 +28,7 @@ export class InfraStack extends cdk.Stack {
           StringEquals: {
             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
             "token.actions.githubusercontent.com:sub":
-              "repo:tyler-holm/portfolio:ref:refs/heads/main",
+              "repo:tyler-holm@61443968/portfolio@1480201117:ref:refs/heads/main",
           },
         },
       ),
