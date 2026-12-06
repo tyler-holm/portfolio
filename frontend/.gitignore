@@ -3,6 +3,9 @@ dist/
 # generated types
 .astro/
 
+# test page
+src/pages/test.astro
+
 # dependencies
 node_modules/
 
