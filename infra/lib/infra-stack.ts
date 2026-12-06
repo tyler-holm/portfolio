@@ -37,7 +37,7 @@ export class InfraStack extends cdk.Stack {
     // Allow the role to assume the CDK bootstrap roles for deployment
     githubDeployRole.addToPolicy(
       new iam.PolicyStatement({
-        actions: ["sts:AssumeRole"],
+        actions: ["sts:AssumeRole", "sts:TagSession"],
         resources: [`arn:aws:iam::${this.account}:role/cdk-*`],
       }),
     );
